@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Atendimento - Cliente (Chat)</title>
+
+<style>
+:root{
+  --bg:#0b0f14;
+  --panel:#0f1720;
+  --accent:#2f9eff;
+  --muted:#9aa6b2;
+  --bubble-client:#1e90ff;
+  --bubble-adm:#111827;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  min-height:100vh;
+  font-family:Inter, system-ui, Arial;
+  background:linear-gradient(180deg,#07121a 0%, #08131a 60%);
+  color:#e6eef6;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:18px;
+}
+
+/* card */
+.app{
+  width:100%;
+  max-width:480px;
+  height:95vh;
+  background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  border-radius:14px;
+  box-shadow: 0 8px 30px rgba(2,6,23,0.8);
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  border:1px solid rgba(255,255,255,0.03);
+}
+
+/* header */
+.header{
+  display:flex;
+  gap:12px;
+  align-items:center;
+  padding:14px;
+  background:linear-gradient(90deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+  border-bottom:1px solid rgba(255,255,255,0.02);
+}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.logo{
+  width:48px; height:48px; border-radius:12px; overflow:hidden;
+  border:2px solid rgba(255,255,255,0.04);
+  display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(135deg,var(--accent), #6ec6ff);
+  transform-origin:center;
+  animation:logoPulse 4s infinite;
+}
+@keyframes logoPulse{
+  0%{transform:rotate(0) scale(1)}
+  50%{transform:rotate(6deg) scale(1.03)}
+  100%{transform:rotate(0) scale(1)}
+}
+.title{
+  font-weight:600;
+  font-size:16px;
+  letter-spacing:0.2px;
+}
+.sub{
+  font-size:12px;color:var(--muted);
+}
+
+/* profile area */
+.profile{
+  margin-left:auto;
+  display:flex;
+  gap:10px;
+  align-items:center;
+}
+.avatar{
+  width:42px;height:42px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,0.04);
+  box-shadow:0 4px 10px rgba(2,6,23,0.6);
+}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.changeAv{
+  background:transparent;border:none;color:var(--muted);font-size:12px;cursor:pointer;
+}
+
+/* main chat area */
+.chatArea{
+  flex:1;
+  padding:16px;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  background-image: radial-gradient(rgba(255,255,255,0.01) 1px, transparent 1px);
+  background-size:14px 14px;
+}
+
+/* message bubbles */
+.msgRow{display:flex;gap:10px;align-items:flex-end}
+.msg{
+  max-width:78%;
+  padding:10px 14px;
+  border-radius:14px;
+  box-shadow: 0 6px 18px rgba(2,6,23,0.6);
+  transform-origin:bottom;
+  opacity:0;
+  transform:translateY(10px) scale(0.98);
+  animation:msgIn 360ms ease forwards;
+  line-height:1.3;
+  word-wrap:break-word;
+  font-size:14px;
+}
+@keyframes msgIn{
+  to {opacity:1; transform:translateY(0) scale(1)}
+}
+.msg .meta{ display:block; font-size:11px; color:rgba(255,255,255,0.75); margin-top:8px; opacity:0.9}
+.msg.client{
+  margin-left:auto;
+  background:linear-gradient(180deg, var(--bubble-client), #1b7be6);
+  color:white;
+  border-bottom-right-radius:4px;
+}
+.msg.adm{
+  margin-right:auto;
+  background:var(--bubble-adm);
+  color:#e6eef6;
+  border-bottom-left-radius:4px;
+}
+
+/* input area */
+.inputBar{
+  padding:12px;
+  display:flex;
+  gap:8px;
+  align-items:center;
+  border-top:1px solid rgba(255,255,255,0.02);
+  background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+}
+.textInp{
+  flex:1;
+  display:flex;
+  gap:8px;
+  align-items:center;
+  background:rgba(255,255,255,0.02);
+  padding:10px;border-radius:10px;
+}
+.textInp input[type="text"]{
+  background:transparent;border:none;outline:none;color:inherit;font-size:15px;width:100%;
+}
+.iconBtn{background:transparent;border:none;color:var(--muted);cursor:pointer}
+
+/* mini controls for avatar upload and ticket actions */
+.controls{
+  display:flex;gap:8px;align-items:center;padding:10px;border-top:1px dashed rgba(255,255,255,0.02);
+  background:linear-gradient(180deg, rgba(255,255,255,0.00), rgba(255,255,255,0.01));
+}
+.small{font-size:13px;color:var(--muted)}
+
+/* responsive */
+@media (max-width:420px){
+  .logo{width:42px;height:42px}
+  .title{font-size:15px}
+  .app{height:100vh;border-radius:0}
+}
+</style>
+</head>
+<body>
+<div class="app" role="application" aria-label="Atendimento ao Cliente">
+  <div class="header">
+    <div class="brand">
+      <div class="logo" title="Atendimento">💬</div>
+      <div>
+        <div class="title">Atendimento ao Cliente</div>
+        <div class="sub">Converse com o ADM em tempo real — local</div>
+      </div>
+    </div>
+
+    <div class="profile">
+      <div class="avatar" id="avatarPreview"><img src="" alt="avatar"></div>
+      <label class="changeAv small" title="Alterar foto">
+        <input id="fileAvatar" type="file" accept="image/*" style="display:none">
+        <span id="changeText">Alterar foto</span>
+      </label>
+    </div>
+  </div>
+
+  <div class="chatArea" id="chatArea" aria-live="polite"></div>
+
+  <div class="inputBar">
+    <div class="textInp">
+      <input id="msgInput" type="text" placeholder="Digite sua mensagem..." aria-label="Mensagem">
+    </div>
+    <button id="sendBtn" class="iconBtn" aria-label="Enviar">Enviar</button>
+  </div>
+
+  <div class="controls">
+    <div class="small">ID da conversa: <span id="ticketIdLabel"></span></div>
+    <div style="margin-left:auto" class="small">Dica: a foto fica salva no navegador</div>
+  </div>
+</div>
+
+<script>
+/*
+  cliente.html
+  - Chat cliente <-> ADM via localStorage
+  - Avatar do cliente pode ser enviado e salvo em localStorage (dataURL)
+  - Mensagens guardadas em tickets[].mensagens = [{autor:'Cliente'|'Adm', texto, hora}]
+  - Sons com WebAudio (beep) para envio e recebimento
+  - Animações via CSS
+*/
+
+/* ------------ Helpers: sound (WebAudio) ------------ */
+const audioCtx = window.AudioContext ? new AudioContext() : null;
+function playTone(type='send'){
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = 'sine';
+  if (type === 'send'){ o.frequency.setValueAtTime(900, now); g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.12, now+0.01); g.gain.exponentialRampToValueAtTime(0.0001, now+0.25);}
+  else { o.frequency.setValueAtTime(580, now); g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.14, now+0.01); g.gain.exponentialRampToValueAtTime(0.0001, now+0.35); }
+  o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now+0.4);
+}
+
+/* ------------ localStorage helpers ------------ */
+function getTickets(){
+  try { return JSON.parse(localStorage.getItem('tickets') || '[]'); } catch(e){ return []; }
+}
+function saveTickets(tickets){ localStorage.setItem('tickets', JSON.stringify(tickets)); }
+
+/* If older tickets exist with different schema, adapt when loading */
+function ensureTicketSchema(t){
+  // migrate old simplistic tickets to new structure if needed
+  if (!t.mensagens) {
+    const msgs = [];
+    if (t.mensagem) msgs.push({autor:'Cliente', texto:t.mensagem, hora: t.data || new Date().toLocaleTimeString('pt-BR')});
+    t.mensagens = msgs;
+  }
+  if (typeof t.id === 'string') t.id = parseInt(t.id) || Date.now();
+  return t;
+}
+
+/* ------------ Avatar handling ------------ */
+const avatarPreview = document.querySelector('#avatarPreview img');
+const fileAvatar = document.getElementById('fileAvatar');
+const changeText = document.getElementById('changeText');
+
+function loadAvatar(){
+  const data = localStorage.getItem('cliente_avatar');
+  if (data){
+    avatarPreview.src = data;
+    changeText.innerText = 'Alterar foto';
+  } else {
+    // default avatar (SVG data URL simple)
+    avatarPreview.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="100%" height="100%" fill="#2f9eff"/><text x="50%" y="56%" font-size="56" text-anchor="middle" fill="white" font-family="Arial">C</text></svg>`);
+    changeText.innerText = 'Enviar foto';
+  }
+}
+fileAvatar.addEventListener('change', e=>{
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    localStorage.setItem('cliente_avatar', reader.result);
+    loadAvatar();
+  };
+  reader.readAsDataURL(f);
+});
+document.querySelector('.changeAv').addEventListener('click', ()=> fileAvatar.click());
+
+/* ------------ Ticket initialization ------------ */
+let ticketId = parseInt(localStorage.getItem('ticketAtual')) || null;
+function createNewTicketIfNeeded(){
+  const tickets = getTickets().map(ensureTicketSchema);
+  if (!ticketId || !tickets.find(t=>t.id === ticketId)){
+    // create
+    const newId = Date.now() + Math.floor(Math.random()*1000);
+    const novo = {
+      id: newId,
+      nome: localStorage.getItem('cliente_nome') || 'Cliente',
+      avatar: localStorage.getItem('cliente_avatar') || null,
+      status: 'Aberto',
+      data: new Date().toLocaleString('pt-BR'),
+      mensagens: [
+        {autor:'Cliente', texto:'Olá, preciso de ajuda', hora:new Date().toLocaleTimeString('pt-BR')}
+      ]
+    };
+    tickets.push(novo);
+    saveTickets(tickets);
+    localStorage.setItem('ticketAtual', newId);
+    ticketId = newId;
+  }
+}
+createNewTicketIfNeeded();
+ticketId = parseInt(localStorage.getItem('ticketAtual'));
+
+/* ------------ Render chat ------------ */
+const chatArea = document.getElementById('chatArea');
+const ticketIdLabel = document.getElementById('ticketIdLabel');
+
+function renderChat(){
+  const tickets = getTickets().map(ensureTicketSchema);
+  const t = tickets.find(x=>x.id===ticketId);
+  if (!t) return;
+  ticketIdLabel.innerText = t.id;
+  // update avatar if saved
+  t.avatar = localStorage.getItem('cliente_avatar') || t.avatar;
+  chatArea.innerHTML = '';
+  t.mensagens.forEach((m, idx) => {
+    const row = document.createElement('div');
+    row.className = 'msgRow';
+    // left = adm, right = client
+    const bubble = document.createElement('div');
+    bubble.className = 'msg ' + (m.autor === 'Cliente' ? 'client' : 'adm');
+    bubble.innerHTML = `<strong>${m.autor}</strong>: ${escapeHTML(m.texto)}<span class="meta">${m.hora || ''}</span>`;
+    // avatar small
+    const av = document.createElement('div');
+    av.className = 'avatar';
+    av.style.width = '36px';
+    av.style.height = '36px';
+    av.style.borderRadius = '50%';
+    av.style.overflow = 'hidden';
+    av.style.flex = '0 0 36px';
+    av.style.marginTop = '4px';
+    const img = document.createElement('img');
+    if (m.autor === 'Cliente'){
+      img.src = t.avatar || avatarPreview.src;
+    } else {
+      // adm default avatar
+      img.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="100%" height="100%" fill="#111827"/><text x="50%" y="56%" font-size="46" text-anchor="middle" fill="#9aa6b2" font-family="Arial">ADM</text></svg>`);
+    }
+    av.appendChild(img);
+
+    if (m.autor === 'Cliente'){
+      // client messages on right
+      row.style.justifyContent = 'flex-end';
+      row.appendChild(bubble);
+      row.appendChild(av);
+    } else {
+      row.style.justifyContent = 'flex-start';
+      row.appendChild(av);
+      row.appendChild(bubble);
+    }
+
+    chatArea.appendChild(row);
+  });
+
+  // scroll to bottom
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+/* Escape HTML to avoid accidental injection (since everything is local) */
+function escapeHTML(s=''){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ------------ Sending messages (cliente) ------------ */
+const msgInput = document.getElementById('msgInput');
+const sendBtn = document.getElementById('sendBtn');
+sendBtn.addEventListener('click', sendMsgClient);
+msgInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendMsgClient(); });
+
+function sendMsgClient(){
+  const text = msgInput.value.trim();
+  if (!text) return;
+  const tickets = getTickets().map(ensureTicketSchema);
+  const t = tickets.find(x=>x.id===ticketId);
+  if (!t) { console.warn('ticket não encontrado'); return; }
+
+  const m = {autor:'Cliente', texto:text, hora:new Date().toLocaleTimeString('pt-BR')};
+  t.mensagens.push(m);
+  saveTickets(tickets);
+  msgInput.value = '';
+  renderChat();
+  playTone('send');
+}
+
+/* ------------ Detect incoming messages (Adm responses) ------------ */
+/* We poll localStorage every 1s and detect if a new Adm message arrived to this ticket.
+   If new Adm message found (by comparing counts), play receive sound and animate. */
+let lastAdmCount = 0;
+function detectIncoming(){
+  const tickets = getTickets().map(ensureTicketSchema);
+  const t = tickets.find(x=>x.id===ticketId);
+  if (!t) return;
+  const admCount = t.mensagens.filter(m=>m.autor==='Adm').length;
+  if (admCount > lastAdmCount){
+    playTone('receive');
+    // subtle highlight animation on chat area
+    chatArea.style.transition = 'background-color 220ms';
+    chatArea.animate([{backgroundColor:'rgba(255,255,255,0.02)'},{backgroundColor:'transparent'}], {duration:500});
+  }
+  lastAdmCount = admCount;
+  renderChat();
+}
+setInterval(detectIncoming, 1200);
+
+/* init */
+loadAvatar();
+renderChat();
+/* ensure lastAdmCount baseline */
+(function(){ const tickets = getTickets().map(ensureTicketSchema); const t = tickets.find(x=>x.id===ticketId); lastAdmCount = t ? t.mensagens.filter(m=>m.autor==='Adm').length : 0; })();
+
+</script>
+</body>
+</html>
